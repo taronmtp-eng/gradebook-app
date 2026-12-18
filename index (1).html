@@ -1,0 +1,1937 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ระบบบันทึกคะแนนและตัดเกรดอัจฉริยะ (ป.1 - ป.6) - โรงเรียนวัดแหลมกลัด</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- SheetJS (XLSX) for Excel Export & Import -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #f8fafc;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Hide input number arrows */
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Application Shell Header -->
+  <header class="bg-gradient-to-r from-blue-900 to-indigo-800 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-white text-blue-900 p-2.5 rounded-lg shadow-inner">
+          <i data-lucide="graduation-cap" class="w-8 h-8"></i>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">ระบบบันทึกคะแนนและตัดเกรดอัจฉริยะ (ป.1 - ป.6)</h1>
+          <p class="text-xs sm:text-sm text-blue-200">สมุดเกรดและวิเคราะห์คะแนนหลักสูตร 70:15:15 • โรงเรียนวัดแหลมกลัด</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="bg-indigo-900/60 border border-indigo-700/50 rounded-lg px-4 py-1.5 text-right hidden sm:block">
+          <p class="text-xs text-indigo-300">ยินดีต้อนรับคุณครู</p>
+          <p class="text-sm font-semibold text-white">คุณครูทารอน (Taron)</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="exportAllToExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-lg font-medium text-sm flex items-center gap-1.5 transition shadow">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>ส่งออก Excel</span>
+          </button>
+          <button onclick="openBackupModal()" class="bg-indigo-700 hover:bg-indigo-600 text-white p-2 rounded-lg transition" title="สำรองและกู้คืนข้อมูล">
+            <i data-lucide="database" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-grow max-w-7xl mx-auto w-full px-4 py-6 sm:px-6 lg:px-8 flex flex-col lg:flex-row gap-6">
+    
+    <!-- Left Sidebar: Configuration & Settings -->
+    <aside class="w-full lg:w-80 flex flex-col gap-6 shrink-0">
+      
+      <!-- Grade Levels Selector -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="layers" class="w-5 h-5 text-blue-600"></i>
+            ระดับชั้นเรียน
+          </h3>
+          <span class="text-xs text-slate-500 font-medium">ป.1 - ป.6</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2" id="grade-selector-container">
+          <!-- Dynamically populated grade tabs -->
+        </div>
+      </div>
+
+      <!-- Subjects Selector & Management -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="book-open" class="w-5 h-5 text-indigo-600"></i>
+            รายวิชาเรียน
+          </h3>
+          <button onclick="openAddSubjectModal()" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> เพิ่มวิชา
+          </button>
+        </div>
+        <div class="space-y-1.5" id="subjects-container">
+          <!-- Dynamically populated subject list -->
+        </div>
+      </div>
+
+      <!-- Scoring Proportion Config -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-5 h-5 text-emerald-600"></i>
+            สัดส่วนการให้คะแนน
+          </h3>
+          <span class="bg-emerald-50 text-emerald-700 text-xs font-semibold px-2 py-0.5 rounded-full">รวม 100</span>
+        </div>
+        
+        <p class="text-xs text-slate-500 mb-4">ปรับปรุงสัดส่วนเกรดตามโครงสร้างที่ได้รับความนิยม 70 : 15 : 15</p>
+
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+              <span>คะแนนเก็บรวม (Formative)</span>
+              <span id="label-weight-formative" class="text-emerald-600 font-bold">70%</span>
+            </div>
+            <input type="range" id="input-weight-formative" min="50" max="90" step="5" value="70" oninput="updateProportion()" class="w-full accent-emerald-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+              <span>สอบกลางภาค (Midterm)</span>
+              <span id="label-weight-midterm" class="text-blue-600 font-bold">15%</span>
+            </div>
+            <input type="range" id="input-weight-midterm" min="5" max="30" step="5" value="15" oninput="updateProportion()" class="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+              <span>สอบปลายภาค (Final)</span>
+              <span id="label-weight-final" class="text-indigo-600 font-bold">15%</span>
+            </div>
+            <input type="range" id="input-weight-final" min="5" max="30" step="5" value="15" oninput="updateProportion()" class="w-full accent-indigo-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer">
+          </div>
+        </div>
+        
+        <div id="proportion-warning" class="mt-3 p-2 bg-red-50 text-red-700 text-xs rounded border border-red-100 hidden">
+          ⚠️ สัดส่วนคะแนนรวมกันไม่เท่ากับ 100% (รวมได้ <span id="proportion-sum">0</span>%) โปรดปรับให้ถูกต้อง
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- Right Side: Dashboard Statistics & Score keeping spreadsheet table -->
+    <div class="flex-grow flex flex-col gap-6 min-w-0">
+      
+      <!-- Top Stats Cards bar -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <!-- Average Score Card -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center gap-3">
+          <div class="p-3 bg-blue-50 text-blue-600 rounded-lg">
+            <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500 font-medium">คะแนนเฉลี่ย</p>
+            <h4 class="text-xl font-bold text-slate-800" id="stat-avg-score">-</h4>
+          </div>
+        </div>
+        
+        <!-- Pass Rate Card -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center gap-3">
+          <div class="p-3 bg-emerald-50 text-emerald-600 rounded-lg">
+            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500 font-medium">อัตราการผ่านเกณฑ์</p>
+            <h4 class="text-xl font-bold text-slate-800" id="stat-pass-rate">-</h4>
+          </div>
+        </div>
+
+        <!-- Grade 4 Count Card -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center gap-3">
+          <div class="p-3 bg-yellow-50 text-yellow-600 rounded-lg">
+            <i data-lucide="award" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500 font-medium">นักเรียนเกรด 4</p>
+            <h4 class="text-xl font-bold text-slate-800" id="stat-grade-4-count">-</h4>
+          </div>
+        </div>
+
+        <!-- Total Students Card -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center gap-3">
+          <div class="p-3 bg-indigo-50 text-indigo-600 rounded-lg">
+            <i data-lucide="users" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500 font-medium">จำนวนนักเรียน</p>
+            <h4 class="text-xl font-bold text-slate-800" id="stat-student-count">-</h4>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Spreadsheet Card -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col min-w-0">
+        
+        <!-- Grade & Subject Bar -->
+        <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="current-grade-badge" class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-0.5 rounded-full">ชั้น ป.1</span>
+              <span id="current-subject-badge" class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2.5 py-0.5 rounded-full">วิทยาศาสตร์</span>
+            </div>
+            <h2 class="text-lg font-bold text-slate-800 mt-1">สมุดกรอกคะแนนปลายภาคและคะแนนเก็บ</h2>
+          </div>
+          
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative shrink-0">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                <i data-lucide="search" class="w-4 h-4"></i>
+              </span>
+              <input type="text" id="student-search" placeholder="ค้นหาชื่อ หรือเลขประจำตัว..." oninput="renderStudentsTable()" class="pl-9 pr-4 py-1.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full sm:w-56">
+            </div>
+            
+            <button onclick="openAddStudentModal()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="user-plus" class="w-4 h-4 text-slate-500"></i>
+              <span>เพิ่มนักเรียน</span>
+            </button>
+            <button onclick="openImportModal()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="upload" class="w-4 h-4 text-slate-500"></i>
+              <span>นำเข้ารายชื่อ</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Formative Assessment Columns Manager Bar -->
+        <div class="px-5 py-3 border-b border-slate-200 bg-slate-50/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-semibold text-slate-500 flex items-center gap-1">
+              <i data-lucide="check-square" class="w-4 h-4"></i>
+              จัดการช่องคะแนนเก็บ (สัดส่วนคะแนนสะสมรวมเป็น <span id="formative-weight-indicator" class="font-bold text-emerald-600">70</span> คะแนนเต็ม):
+            </span>
+          </div>
+          
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="openAddColumnModal()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+              <span>เพิ่มช่องคะแนนเก็บ</span>
+            </button>
+            <button onclick="openManageColumnsModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition">
+              <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+              <span>ตั้งค่าสัดส่วน / ลบช่องคะแนน</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Spreadsheet Scrollable Wrapper -->
+        <div class="overflow-x-auto w-full relative">
+          <table class="w-full text-sm text-left border-collapse" id="students-grade-table">
+            <thead>
+              <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700 text-xs font-bold uppercase">
+                <!-- Static Columns -->
+                <th class="px-4 py-3 text-center w-12 shrink-0">เลขที่</th>
+                <th class="px-4 py-3 text-center w-24 shrink-0">เลขประจำตัว</th>
+                <th class="px-4 py-3 text-left w-56">ชื่อ - นามสกุล</th>
+                
+                <!-- Dynamic Formative Columns (Appended here) -->
+                <!-- Example: Homework, Quiz, Class participation -->
+                
+                <!-- Computed Formative Total (out of 70) -->
+                <th class="px-4 py-3 text-center bg-emerald-50 text-emerald-800 border-l border-r border-emerald-200 font-bold w-28">คะแนนเก็บรวม<br>(เต็ม <span class="formative-max-lbl">70</span>)</th>
+                
+                <!-- Midterm (15) -->
+                <th class="px-4 py-3 text-center bg-blue-50 text-blue-800 border-r border-blue-200 font-bold w-24">กลางภาค<br>(เต็ม <span class="midterm-max-lbl">15</span>)</th>
+                
+                <!-- Final (15) -->
+                <th class="px-4 py-3 text-center bg-indigo-50 text-indigo-800 border-r border-indigo-200 font-bold w-24">ปลายภาค<br>(เต็ม <span class="final-max-lbl">15</span>)</th>
+                
+                <!-- Total Out of 100 -->
+                <th class="px-4 py-3 text-center bg-violet-50 text-violet-900 border-r border-violet-200 font-bold w-24">คะแนนรวม<br>(เต็ม 100)</th>
+                
+                <!-- Grade -->
+                <th class="px-4 py-3 text-center bg-slate-800 text-white font-bold w-20">เกรด</th>
+                
+                <!-- Actions -->
+                <th class="px-4 py-3 text-center w-16">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700" id="gradebook-tbody">
+              <!-- Dynamically populated via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination or Table Footer Meta -->
+        <div class="px-5 py-3 border-t border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-500">
+          <div>
+            แสดงผลนักเรียน <span id="displayed-students-count" class="font-bold text-slate-700">0</span> คน จากทั้งหมด <span id="total-students-count" class="font-bold text-slate-700">0</span> คน
+          </div>
+          <div class="flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1 rounded-lg">
+            <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>ข้อมูลจะถูกบันทึกในบราวเซอร์ของคุณโดยอัตโนมัติ (และสามารถสั่งเคลียร์ได้)</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Analysis and Grade Distribution chart -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Grade Distribution Chart Card -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col">
+          <h3 class="font-bold text-slate-800 flex items-center gap-2 mb-4">
+            <i data-lucide="pie-chart" class="w-5 h-5 text-indigo-600"></i>
+            การกระจายตัวของเกรดผู้เรียน (Grade Distribution)
+          </h3>
+          <div class="flex-grow flex items-center justify-center min-h-[220px]">
+            <canvas id="gradeChart" class="max-h-[240px]"></canvas>
+          </div>
+        </div>
+
+        <!-- Grade Standards Summary Info -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
+          <div>
+            <h3 class="font-bold text-slate-800 flex items-center gap-2 mb-3">
+              <i data-lucide="shield-alert" class="w-5 h-5 text-slate-600"></i>
+              เกณฑ์คะแนนและการประเมินผลมาตรฐาน
+            </h3>
+            <div class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-slate-600">
+              <div class="flex justify-between border-b border-slate-100 py-1">
+                <span class="font-semibold text-slate-700">80 - 100 คะแนน</span>
+                <span class="px-1.5 bg-emerald-100 text-emerald-800 font-bold rounded">เกรด 4.0</span>
+              </div>
+              <div class="flex justify-between border-b border-slate-100 py-1">
+                <span class="font-semibold text-slate-700">75 - 79 คะแนน</span>
+                <span class="px-1.5 bg-emerald-50 text-emerald-700 font-bold rounded">เกรด 3.5</span>
+              </div>
+              <div class="flex justify-between border-b border-slate-100 py-1">
+                <span class="font-semibold text-slate-700">70 - 74 คะแนน</span>
+                <span class="px-1.5 bg-blue-100 text-blue-800 font-bold rounded">เกรด 3.0</span>
+              </div>
+              <div class="flex justify-between border-b border-slate-100 py-1">
+                <span class="font-semibold text-slate-700">65 - 69 คะแนน</span>
+                <span class="px-1.5 bg-blue-50 text-blue-700 font-bold rounded">เกรด 2.5</span>
+              </div>
+              <div class="flex justify-between border-b border-slate-100 py-1">
+                <span class="font-semibold text-slate-700">60 - 64 คะแนน</span>
+                <span class="px-1.5 bg-yellow-100 text-yellow-800 font-bold rounded">เกรด 2.0</span>
+              </div>
+              <div class="flex justify-between border-b border-slate-100 py-1">
+                <span class="font-semibold text-slate-700">55 - 59 คะแนน</span>
+                <span class="px-1.5 bg-yellow-50 text-yellow-700 font-bold rounded">เกรด 1.5</span>
+              </div>
+              <div class="flex justify-between border-b border-slate-100 py-1">
+                <span class="font-semibold text-slate-700">50 - 54 คะแนน</span>
+                <span class="px-1.5 bg-orange-100 text-orange-800 font-bold rounded">เกรด 1.0</span>
+              </div>
+              <div class="flex justify-between border-b border-slate-100 py-1">
+                <span class="font-semibold text-slate-700">ต่ำกว่า 50 คะแนน</span>
+                <span class="px-1.5 bg-red-100 text-red-800 font-bold rounded">เกรด 0.0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col gap-2.5">
+            <h4 class="text-xs font-bold text-slate-700">🎯 คำแนะนำสูตรคะแนนสะสมปรับฐานเต็ม 70:</h4>
+            <div class="bg-indigo-50 p-3 rounded-lg text-xs text-indigo-950 font-mono">
+              คะแนนสะสมปรับฐาน (70) = (ผลรวมคะแนนดิบที่ได้ / ผลรวมคะแนนเต็มดิบ) × 70
+            </div>
+            <p class="text-xs text-slate-500">ตัวอย่าง: มีช่องใบงาน 1 (เต็ม 10 ได้ 8), ใบงาน 2 (เต็ม 15 ได้ 12) รวมคะแนนดิบที่ได้คือ 20 จากเต็ม 25 ปรับอัตราส่วนเป็น 70 จะได้ (20/25) × 70 = 56.0 คะแนน</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Modal Area -->
+
+  <!-- Add Column Modal -->
+  <div id="modal-add-column" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="bg-indigo-800 text-white px-5 py-4 flex justify-between items-center">
+        <h3 class="font-bold flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-5 h-5"></i>
+          เพิ่มช่องคะแนนเก็บ (คะแนนสะสม)
+        </h3>
+        <button onclick="closeAddColumnModal()" class="text-white hover:text-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อวิชาเรียนปัจจุบัน</label>
+          <input type="text" id="modal-add-col-subject" class="w-full bg-slate-100 border border-slate-300 text-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none" readonly>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อช่องคะแนนเก็บ (เช่น ใบงาน 1, ควิซย่อย, จิตพิสัย)</label>
+          <input type="text" id="modal-add-col-name" placeholder="ระบุชื่อช่องคะแนน..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">คะแนนเต็มดิบ (เช่น 10, 20 หรือ 100)</label>
+          <input type="number" id="modal-add-col-max" value="10" min="1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <p class="text-xs text-slate-500 mt-1">คะแนนในช่องนี้จะนำไปรวมคำนวณปรับตามสัดส่วน 70% อัตโนมัติ</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button onclick="closeAddColumnModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium">ยกเลิก</button>
+          <button onclick="submitAddColumn()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow">บันทึกช่องคะแนน</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Columns Modal -->
+  <div id="modal-manage-columns" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="bg-slate-800 text-white px-5 py-4 flex justify-between items-center">
+        <h3 class="font-bold flex items-center gap-2">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          ตั้งค่าสัดส่วน / ลบช่องคะแนนเก็บ
+        </h3>
+        <button onclick="closeManageColumnsModal()" class="text-white hover:text-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5">
+        <p class="text-xs text-slate-500 mb-4">รายการคอลัมน์คะแนนเก็บทั้งหมดของวิชานี้ คุณสามารถแก้ไขคะแนนเต็มหรือลบคอลัมน์ที่ไม่ต้องการได้ ข้อมูลของช่องอื่น ๆ จะไม่สูญหาย</p>
+        
+        <div class="space-y-3 max-h-60 overflow-y-auto mb-4" id="manage-columns-list">
+          <!-- Dynamically populated -->
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button onclick="closeManageColumnsModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium">ปิดหน้าต่าง</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Subject Modal -->
+  <div id="modal-add-subject" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="bg-indigo-800 text-white px-5 py-4 flex justify-between items-center">
+        <h3 class="font-bold flex items-center gap-2">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+          เพิ่มวิชาเรียนใหม่
+        </h3>
+        <button onclick="closeAddSubjectModal()" class="text-white hover:text-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อวิชาเรียน (ภาษาไทย)</label>
+          <input type="text" id="modal-add-subject-name" placeholder="เช่น การงานอาชีพ, ภาษาอังกฤษ..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">รหัสวิชา (ถ้ามี)</label>
+          <input type="text" id="modal-add-subject-code" placeholder="เช่น ว11101, พ12101..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button onclick="closeAddSubjectModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium">ยกเลิก</button>
+          <button onclick="submitAddSubject()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow">เพิ่มวิชา</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Student Modal -->
+  <div id="modal-add-student" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="bg-indigo-800 text-white px-5 py-4 flex justify-between items-center">
+        <h3 class="font-bold flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-5 h-5"></i>
+          เพิ่มนักเรียนรายคน
+        </h3>
+        <button onclick="closeAddStudentModal()" class="text-white hover:text-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-500">นักเรียนจะถูกเพิ่มเข้าในระดับชั้น <span id="add-student-grade-lbl" class="font-bold text-indigo-700"></span> ปัจจุบัน</p>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">เลขที่</label>
+          <input type="number" id="modal-add-student-no" min="1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">เลขประจำตัวนักเรียน</label>
+          <input type="text" id="modal-add-student-id" placeholder="รหัสประจำตัว 4-5 หลัก" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">เลขประจำตัวประชาชน (ไม่จำเป็น)</label>
+          <input type="text" id="modal-add-student-citizen" placeholder="รหัส 13 หลัก" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อ - นามสกุล (คำนำหน้า เด็กชาย/เด็กหญิง/นาย/นางสาว)</label>
+          <input type="text" id="modal-add-student-name" placeholder="ระบุชื่อจริงและนามสกุล..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button onclick="closeAddStudentModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium">ยกเลิก</button>
+          <button onclick="submitAddStudent()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow">บันทึกนักเรียน</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Student list Modal -->
+  <div id="modal-import" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="bg-indigo-800 text-white px-5 py-4 flex justify-between items-center">
+        <h3 class="font-bold flex items-center gap-2">
+          <i data-lucide="upload" class="w-5 h-5"></i>
+          นำเข้ารายชื่อนักเรียนผ่าน Excel หรือ CSV
+        </h3>
+        <button onclick="closeImportModal()" class="text-white hover:text-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-500">คุณสามารถวางรายชื่อนักเรียนแบบรวดเร็ว หรือเลือกไฟล์ .xlsx / .csv เพื่อเพิ่มรายชื่อลงในระดับชั้น <span id="import-grade-lbl" class="font-bold text-indigo-700"></span></p>
+        
+        <div class="border-b border-slate-200 pb-3">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">วิธีที่ 1: เลือกไฟล์ข้อมูล (.xlsx, .csv)</label>
+          <input type="file" id="import-file-input" accept=".xlsx, .xls, .csv" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">วิธีที่ 2: วางรายชื่อโดยตรง (1 รายชื่อต่อ 1 บรรทัด)</label>
+          <textarea id="import-textarea" rows="6" placeholder="ตัวอย่าง:&#13;เด็กชายสมบัติ มีทอง&#13;เด็กหญิงมุกดา สุขใจ&#13;เด็กชายนเรศ แก้วดำ" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"></textarea>
+        </div>
+
+        <div class="flex justify-between items-center pt-2 border-t border-slate-100">
+          <button onclick="clearClassroomStudents()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>ล้างรายชื่อนักเรียนในห้องนี้</span>
+          </button>
+          
+          <div class="flex gap-2">
+            <button onclick="closeImportModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium">ยกเลิก</button>
+            <button onclick="submitImport()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow">ประมวลผลและนำเข้า</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup & Database Modal -->
+  <div id="modal-backup" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="bg-indigo-900 text-white px-5 py-4 flex justify-between items-center">
+        <h3 class="font-bold flex items-center gap-2">
+          <i data-lucide="database" class="w-5 h-5"></i>
+          สำรองข้อมูล & กู้คืนระบบคะแนน
+        </h3>
+        <button onclick="closeBackupModal()" class="text-white hover:text-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-500">บันทึกข้อมูลคะแนนทั้งหมดของคุณเก็บเป็นไฟล์สำรอง หรือสั่งรีเซ็ตระบบให้กลับสู่รายชื่อเริ่มต้น</p>
+        
+        <div class="space-y-2">
+          <button onclick="downloadJSONBackup()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 p-3 rounded-lg text-sm font-medium flex items-center justify-between transition">
+            <span class="flex items-center gap-2">
+              <i data-lucide="download" class="w-4 h-4 text-indigo-600"></i>
+              ดาวน์โหลดไฟล์สำรอง (.json)
+            </span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+          
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-3.5 h-3.5 text-indigo-600"></i>
+              อัปโหลดไฟล์สำรองกู้คืน
+            </label>
+            <input type="file" id="backup-file-input" accept=".json" onchange="restoreJSONBackup(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex flex-col gap-2">
+          <button onclick="resetSystemToDefault()" class="w-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 p-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>รีเซ็ตล้างคะแนนและใช้ข้อมูลโรงเรียนเริ่มต้น</span>
+          </button>
+          <p class="text-[10px] text-slate-400 text-center">คำเตือน: การรีเซ็ตจะล้างคะแนนทั้งหมดที่บันทึกไว้และเปลี่ยนกลับเป็นห้องเรียนวัดแหลมกลัดเริ่มต้น</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Embed element for preloaded real student data -->
+  <script id="app-data" type="application/json">{"ป.1": [{"no": 1, "student_id": "3203", "citizen_id": "1239900676803", "name": "เด็กชายภากร  พานิชนาวา"}, {"no": 2, "student_id": "3204", "citizen_id": "1239900671101", "name": "เด็กชายภูริพรรธน์  นารถอุดม"}, {"no": 3, "student_id": "3205", "citizen_id": "1239900679063", "name": "เด็กชายวันชนะ  นุชโสภณ"}, {"no": 4, "student_id": "3206", "citizen_id": "1239900672514", "name": "เด็กชายศุภฤกษ์  ลัทธิเวนัย"}, {"no": 5, "student_id": "3207", "citizen_id": "1239900670996", "name": "เด็กชายอดิศักดิ์  ก่าเรือน"}, {"no": 6, "student_id": "3208", "citizen_id": "1200901949082", "name": "เด็กชายอนันต์  ช่วยทุกข์"}, {"no": 7, "student_id": "3209", "citizen_id": "1239900679161", "name": "เด็กชายอาชา  สิงห์พงไพร"}, {"no": 8, "student_id": "3210", "citizen_id": "1239900679357", "name": "เด็กหญิงณัฐณิชา  อภิบาลศรี"}, {"no": 9, "student_id": "3211", "citizen_id": "1239900674886", "name": "เด็กหญิงอธิชา  สงวนหงษ์"}, {"no": 10, "student_id": "3212", "citizen_id": "1239900669718", "name": "เด็กหญิงอารยา  กลุ่มยา"}], "ป.2": [{"no": 1, "student_id": "3196", "citizen_id": "0023991065673", "name": "เด็กหญิงเซนดี้  เมิน"}, {"no": 2, "student_id": "3197", "citizen_id": "1239900656292", "name": "เด็กชายชยพล  กระวานธง"}], "ป.3": [{"no": 1, "student_id": "3152", "citizen_id": "1239900604543", "name": "เด็กชายนับทอง  เปิดคีรี"}, {"no": 2, "student_id": "3175", "citizen_id": "1239900637930", "name": "เด็กชายอดิรุจ  น้ำใจ"}, {"no": 3, "student_id": "3176", "citizen_id": "0023991060418", "name": "เด็กชายจักรพรรดิ์  ซัม"}, {"no": 4, "student_id": "3177", "citizen_id": "0023991060604", "name": "เด็กชายวิเชียร  กลม"}, {"no": 5, "student_id": "3178", "citizen_id": "1239900643808", "name": "เด็กชายอภิวัชญ์  เจริญสุข"}, {"no": 6, "student_id": "3179", "citizen_id": "1209001004420", "name": "เด็กชายนันทพัทธ์  หลักคำ"}, {"no": 7, "student_id": "3180", "citizen_id": "1239900642747", "name": "เด็กชายกิตพัฒน์  เดชพงษ์"}, {"no": 8, "student_id": "3181", "citizen_id": "1239900637425", "name": "เด็กหญิงนัฎฐณิชา  หินวิเศษ"}, {"no": 9, "student_id": "3183", "citizen_id": "0023991062551", "name": "เด็กหญิงสุนิตา  แก้ว"}, {"no": 10, "student_id": "3184", "citizen_id": "1239900636127", "name": "เด็กหญิงธีรดา  ขาวคม"}, {"no": 11, "student_id": "3185", "citizen_id": "1239900634787", "name": "เด็กหญิงสุพิชญา  เปิดคีรี"}, {"no": 12, "student_id": "3190", "citizen_id": "1209602043845", "name": "เด็กชายปิยภัทร ประสิทธินาวา"}, {"no": 13, "student_id": "3213", "citizen_id": "G672300006370", "name": "เด็กชายมกรา  เกษี"}], "ป.4": [{"no": 1, "student_id": "3145", "citizen_id": "1239900616029", "name": "เด็กชายวัชรพล  ทศดารา"}, {"no": 2, "student_id": "3151", "citizen_id": "1239900615618", "name": "เด็กชายธณศักดิ์  อินจรัญ"}, {"no": 3, "student_id": "3158", "citizen_id": "G632300020160", "name": "เด็กหญิงกิ่งฟ้า  นุด"}, {"no": 4, "student_id": "3162", "citizen_id": "1239900618722", "name": "เด็กชายธนวินท์  รัตนพิทักษ์"}, {"no": 5, "student_id": "3167", "citizen_id": "1239900629031", "name": "เด็กหญิงนภัสสร  ขาวคม"}, {"no": 6, "student_id": "3168", "citizen_id": "1239900619729", "name": "เด็กหญิงทิพย์เกสร ประสิทธินาวา"}, {"no": 7, "student_id": "3170", "citizen_id": "1239900627594", "name": "เด็กชายนัธนิรัญ  ขำเกื้อ"}, {"no": 8, "student_id": "3171", "citizen_id": "0021991293224", "name": "เด็กหญิงพรธิดา  นา"}, {"no": 9, "student_id": "3173", "citizen_id": "1209000993268", "name": "เด็กหญิงธีรนาฏ ช่วยทุกข์"}], "ป.5": [{"no": 1, "student_id": "3111", "citizen_id": "0023991054612", "name": "เด็กหญิงฟ้าใส  ปีเวง"}, {"no": 2, "student_id": "3112", "citizen_id": "G622300000924", "name": "เด็กหญิงแก้วใจ  นุด"}, {"no": 3, "student_id": "3113", "citizen_id": "0230100003212", "name": "เด็กชายชยพล  กอง"}, {"no": 4, "student_id": "3119", "citizen_id": "1239900594998", "name": "เด็กชายมนัญชัย  สุทธิมาน"}, {"no": 5, "student_id": "3143", "citizen_id": "1239900610276", "name": "เด็กหญิงพลอยไพลิน  เครือรุ่ง"}, {"no": 6, "student_id": "3146", "citizen_id": "1149901464495", "name": "เด็กหญิงจรรยา  หอยสังข์"}, {"no": 7, "student_id": "3148", "citizen_id": "1239900615537", "name": "เด็กหญิงพรรณรมณ  ทิณวรรณ์"}, {"no": 8, "student_id": "3153", "citizen_id": "1239900616894", "name": "เด็กหญิงเมธาวี  อิ่มเสมอ"}, {"no": 9, "student_id": "3157", "citizen_id": "G632300020151", "name": "เด็กชายโซดา  ทอน"}, {"no": 10, "student_id": "3189", "citizen_id": "1239900609421", "name": "เด็กชายปิยะ  กรัญรัตน์"}], "ป.6": [{"no": 1, "student_id": "3114", "citizen_id": "1239900593312", "name": "เด็กชายศักดิภัทร  ขันนาค"}, {"no": 2, "student_id": "3115", "citizen_id": "1239900602001", "name": "เด็กชายฐิติกรณ์  หินวิเศษ"}, {"no": 3, "student_id": "3116", "citizen_id": "1239900595692", "name": "เด็กชายสรรพพล  ประสิทธินาวา"}, {"no": 4, "student_id": "3117", "citizen_id": "1239900593924", "name": "เด็กชายอภิวิชญ์  พนมโชติ"}, {"no": 5, "student_id": "3118", "citizen_id": "1239900597644", "name": "เด็กชายสรยุทธ  ชุ่มลือ"}, {"no": 6, "student_id": "3120", "citizen_id": "1239900597318", "name": "เด็กชายพรลภัส  เขียวขจี"}, {"no": 7, "student_id": "3121", "citizen_id": "1239900602095", "name": "เด็กชายการุณย์  โพธิ์ดี"}, {"no": 8, "student_id": "3122", "citizen_id": "1239900600629", "name": "เด็กชายนวพรรษ  ประสิทธินาวา"}, {"no": 9, "student_id": "3123", "citizen_id": "1239900591751", "name": "เด็กชายฐิติพงศ์  สร้างสม"}, {"no": 10, "student_id": "3125", "citizen_id": "1239900600441", "name": "เด็กชายธีรพล  ทศดารา"}, {"no": 11, "student_id": "3126", "citizen_id": "1239900589242", "name": "เด็กหญิงนัชชา  หินวิเศษ"}, {"no": 12, "student_id": "3129", "citizen_id": "1239900598438", "name": "เด็กหญิงแก้วกัลยา  หอยสังข์"}, {"no": 13, "student_id": "3214", "citizen_id": "1869900893710", "name": "เด็กหญิงภคพร การบุญ"}]}</script>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 bg-slate-900 text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-2.5 translate-y-20 opacity-0 transition duration-300 z-50 text-sm">
+    <i data-lucide="info" class="w-4 h-4 text-emerald-400" id="toast-icon"></i>
+    <span id="toast-message">ข้อความ</span>
+  </div>
+
+  <script>
+    // System State Variable
+    let state = {
+      selectedGrade: 'ป.1',
+      selectedSubject: 'วิทยาศาสตร์',
+      proportion: {
+        formative: 70,
+        midterm: 15,
+        final: 15
+      },
+      subjects: [
+        { code: 'ว11101', name: 'วิทยาศาสตร์' },
+        { code: 'พ11101', name: 'สุขศึกษาและพลศึกษา' }
+      ],
+      // Dynamic columns configuration per subject. Every subject holds its own score columns under "Formative/Accumulated Score"
+      // Structure: { [subjectName]: [{ id: 'col_1', name: 'ใบงาน 1', maxScore: 10 }] }
+      subjectColumns: {
+        'วิทยาศาสตร์': [
+          { id: 'col_1', name: 'ใบงานที่ 1', maxScore: 10 },
+          { id: 'col_2', name: 'สอบย่อยครั้งที่ 1', maxScore: 20 },
+          { id: 'col_3', name: 'จิตพิสัย', maxScore: 10 }
+        ],
+        'สุขศึกษาและพลศึกษา': [
+          { id: 'col_1', name: 'ปฏิบัติการกายบริหาร', maxScore: 20 },
+          { id: 'col_2', name: 'ทดสอบความรู้สุขศึกษา', maxScore: 20 },
+          { id: 'col_3', name: 'การมีส่วนร่วมในชั้นเรียน', maxScore: 10 }
+        ]
+      },
+      // Scores & Student records.
+      // Structure: { [gradeName]: [{ no: 1, name: 'เด็กชาย...', scores: { [subjectName]: { col_1: 8, midterm: 12, final: 11 } } }] }
+      students: {}
+    };
+
+    // Global variable for Chart.js instance
+    let gradeChartInstance = null;
+
+    // Load Default Data from embed token or fallback mockup
+    function initSystemData() {
+      let preloadedStudents = {};
+      try {
+        const rawToken = document.getElementById('app-data').textContent;
+        if (rawToken && !rawToken.includes('__APP_BUILDER_DATA__')) {
+          preloadedStudents = JSON.parse(rawToken);
+        }
+      } catch (e) {
+        console.warn("Failed to parse embedded students data, using mock data", e);
+      }
+
+      // If no preloaded students parsed, create solid business-appropriate school mockup
+      if (!preloadedStudents || Object.keys(preloadedStudents).length === 0) {
+        preloadedStudents = {
+          "ป.1": [
+            { no: 1, student_id: "3203", citizen_id: "1239900676803", name: "เด็กชายภากร พานิชนาวา" },
+            { no: 2, student_id: "3204", citizen_id: "1239900671101", name: "เด็กชายภูริพรรธน์ นารถอุดม" },
+            { no: 3, student_id: "3205", citizen_id: "1239900679063", name: "เด็กชายวันชนะ นุชโสภณ" },
+            { no: 4, student_id: "3206", citizen_id: "1239900672514", name: "เด็กชายศุภฤกษ์ ลัทธิเวนัย" },
+            { no: 5, student_id: "3207", citizen_id: "1239900670996", name: "เด็กชายอดิศักดิ์ ก่าเรือน" },
+            { no: 6, student_id: "3208", citizen_id: "1200901949082", name: "เด็กชายอนันต์ ช่วยทุกข์" },
+            { no: 7, student_id: "3209", citizen_id: "1239900679161", name: "เด็กชายอาชา สิงห์พงไพร" },
+            { no: 8, student_id: "3210", citizen_id: "1239900679357", name: "เด็กหญิงณัฐณิชา อภิบาลศรี" },
+            { no: 9, student_id: "3211", citizen_id: "1239900674886", name: "เด็กหญิงอธิชา สงวนหงษ์" },
+            { no: 10, student_id: "3212", citizen_id: "1239900669718", name: "เด็กหญิงอารยา กลุ่มยา" }
+          ],
+          "ป.2": [
+            { no: 1, student_id: "3196", citizen_id: "0023991065673", name: "เด็กหญิงเซนดี้ เมิน" },
+            { no: 2, student_id: "3197", citizen_id: "1239900656292", name: "เด็กชายชยพล กระวานธง" }
+          ],
+          "ป.3": [
+            { no: 1, student_id: "3152", citizen_id: "1239900604543", name: "เด็กชายนับทอง เปิดคีรี" },
+            { no: 2, student_id: "3175", citizen_id: "1239900637930", name: "เด็กชายอดิรุจ น้ำใจ" },
+            { no: 3, student_id: "3176", citizen_id: "0023991060418", name: "เด็กชายจักรพรรดิ์ ซัม" },
+            { no: 4, student_id: "3177", citizen_id: "0023991060604", name: "เด็กชายวิเชียร กลม" },
+            { no: 5, student_id: "3178", citizen_id: "1239900643808", name: "เด็กชายอภิวัชญ์ เจริญสุข" },
+            { no: 6, student_id: "3179", citizen_id: "1209001004420", name: "เด็กชายนันทพัทธ์ หลักคำ" },
+            { no: 7, student_id: "3180", citizen_id: "1239900642747", name: "เด็กชายกิตพัฒน์ เดชพงษ์" },
+            { no: 8, student_id: "3181", citizen_id: "1239900637425", name: "เด็กหญิงนัฎฐณิชา หินวิเศษ" },
+            { no: 9, student_id: "3183", citizen_id: "0023991062551", name: "เด็กหญิงสุนิตา แก้ว" },
+            { no: 10, student_id: "3184", citizen_id: "1239900636127", name: "เด็กหญิงธีรดา ขาวคม" },
+            { no: 11, student_id: "3185", citizen_id: "1239900634787", name: "เด็กหญิงสุพิชญา เปิดคีรี" },
+            { no: 12, student_id: "3190", citizen_id: "1209602043845", name: "เด็กชายปิยภัทร ประสิทธินาวา" },
+            { no: 13, student_id: "3213", citizen_id: "G672300006370", name: "เด็กชายมกรา เกษี" }
+          ],
+          "ป.4": [
+            { no: 1, student_id: "3145", citizen_id: "1239900616029", name: "เด็กชายวัชรพล ทศดารา" },
+            { no: 2, student_id: "3151", citizen_id: "1239900615618", name: "เด็กชายธณศักดิ์ อินจรัญ" },
+            { no: 3, student_id: "3158", citizen_id: "G632300020160", name: "เด็กหญิงกิ่งฟ้า นุด" },
+            { no: 4, student_id: "3162", citizen_id: "1239900618722", name: "เด็กชายธนวินท์ รัตนพิทักษ์" },
+            { no: 5, student_id: "3167", citizen_id: "1239900629031", name: "เด็กหญิงนภัสสร ขาวคม" },
+            { no: 6, student_id: "3168", citizen_id: "1239900619729", name: "เด็กหญิงทิพย์เกสร ประสิทธินาวา" },
+            { no: 7, student_id: "3170", citizen_id: "1239900627594", name: "เด็กชายนัธนิรัญ ขำเกื้อ" },
+            { no: 8, student_id: "3171", citizen_id: "0021991293224", name: "เด็กหญิงพรธิดา นา" },
+            { no: 9, student_id: "3173", citizen_id: "1209000993268", name: "เด็กหญิงธีรนาฏ ช่วยทุกข์" }
+          ],
+          "ป.5": [
+            { no: 1, student_id: "3111", citizen_id: "0023991054612", name: "เด็กหญิงฟ้าใส ปีเวง" },
+            { no: 2, student_id: "3112", citizen_id: "G622300000924", name: "เด็กหญิงแก้วใจ นุด" },
+            { no: 3, student_id: "3113", citizen_id: "0230100003212", name: "เด็กชายชยพล กอง" },
+            { no: 4, student_id: "3119", citizen_id: "1239900594998", name: "เด็กชายมนัญชัย สุทธิมาน" },
+            { no: 5, student_id: "3143", citizen_id: "1239900610276", name: "เด็กหญิงพลอยไพลิน เครือรุ่ง" },
+            { no: 6, student_id: "3146", citizen_id: "1149901464495", name: "เด็กหญิงจรรยา หอยสังข์" },
+            { no: 7, student_id: "3148", citizen_id: "1239900615537", name: "เด็กหญิงพรรณรมณ ทิณวรรณ์" },
+            { no: 8, student_id: "3153", citizen_id: "1239900616894", name: "เด็กหญิงเมธาวี อิ่มเสมอ" },
+            { no: 9, student_id: "3157", citizen_id: "G632300020151", name: "เด็กชายโซดา ทอน" },
+            { no: 10, student_id: "3189", citizen_id: "1239900609421", name: "เด็กชายปิยะ กรัญรัตน์" }
+          ],
+          "ป.6": [
+            { no: 1, student_id: "3114", citizen_id: "1239900593312", name: "เด็กชายศักดิภัทร ขันนาค" },
+            { no: 2, student_id: "3115", citizen_id: "1239900602001", name: "เด็กชายฐิติกรณ์ หินวิเศษ" },
+            { no: 3, student_id: "3116", citizen_id: "1239900595692", name: "เด็กชายสรรพพล ประสิทธินาวา" },
+            { no: 4, student_id: "3117", citizen_id: "1239900593924", name: "เด็กชายอภิวิชญ์ พนมโชติ" },
+            { no: 5, student_id: "3118", citizen_id: "1239900597644", name: "เด็กชายสรยุทธ ชุ่มลือ" },
+            { no: 6, student_id: "3120", citizen_id: "1239900597318", name: "เด็กชายพรลภัส เขียวขจี" },
+            { no: 7, student_id: "3121", citizen_id: "1239900602095", name: "เด็กชายการุณย์ โพธิ์ดี" },
+            { no: 8, student_id: "3122", citizen_id: "1239900600629", name: "เด็กชายนวพรรษ ประสิทธินาวา" },
+            { no: 9, student_id: "3123", citizen_id: "1239900591751", name: "เด็กชายฐิติพงศ์ สร้างสม" },
+            { no: 10, student_id: "3125", citizen_id: "1239900600441", name: "เด็กชายธีรพล ทศดารา" },
+            { no: 11, student_id: "3126", citizen_id: "1239900589242", name: "เด็กหญิงนัชชา หินวิเศษ" },
+            { no: 12, student_id: "3129", citizen_id: "1239900598438", name: "เด็กหญิงแก้วกัลยา หอยสังข์" },
+            { no: 13, student_id: "3214", citizen_id: "1869900893710", name: "เด็กหญิงภคพร การบุญ" }
+          ]
+        };
+      }
+
+      // Initialize students in local state
+      state.students = {};
+      for (const grade of ['ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6']) {
+        state.students[grade] = (preloadedStudents[grade] || []).map(std => {
+          return {
+            no: std.no,
+            student_id: std.student_id || "",
+            citizen_id: std.citizen_id || "",
+            name: std.name || "",
+            scores: std.scores || {} // empty by default, keys are subjects
+          };
+        });
+      }
+
+      // Try load from localStorage if exists
+      try {
+        const savedState = localStorage.getItem('gradebook_state_v2');
+        if (savedState) {
+          const parsed = JSON.parse(savedState);
+          // merge loaded state keys defensively
+          if (parsed.students && Object.keys(parsed.students).length > 0) state.students = parsed.students;
+          if (parsed.proportion) state.proportion = parsed.proportion;
+          if (parsed.subjects && parsed.subjects.length > 0) state.subjects = parsed.subjects;
+          if (parsed.subjectColumns && Object.keys(parsed.subjectColumns).length > 0) state.subjectColumns = parsed.subjectColumns;
+        }
+      } catch (e) {
+        console.error("Local storage error:", e);
+      }
+    }
+
+    // Save current state to LocalStorage
+    function saveToLocalStorage() {
+      try {
+        localStorage.setItem('gradebook_state_v2', JSON.stringify(state));
+      } catch (e) {
+        console.error("Failed to save to local storage:", e);
+      }
+    }
+
+    // Toast utility
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const msgSpan = document.getElementById('toast-message');
+      const icon = document.getElementById('toast-icon');
+      
+      msgSpan.textContent = message;
+      
+      // select icon based on type
+      if (type === 'success') {
+        icon.className = 'w-4 h-4 text-emerald-400';
+        icon.setAttribute('data-lucide', 'check-circle-2');
+      } else if (type === 'error') {
+        icon.className = 'w-4 h-4 text-red-400';
+        icon.setAttribute('data-lucide', 'alert-triangle');
+      } else {
+        icon.className = 'w-4 h-4 text-blue-400';
+        icon.setAttribute('data-lucide', 'info');
+      }
+      
+      lucide.createIcons();
+      
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3000);
+    }
+
+    // Initialize HTML Layout components
+    function renderGradeSelectors() {
+      const container = document.getElementById('grade-selector-container');
+      container.innerHTML = '';
+      
+      const gradesList = ['ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'];
+      gradesList.forEach(grade => {
+        const count = state.students[grade]?.length || 0;
+        const isActive = state.selectedGrade === grade;
+        
+        const btn = document.createElement('button');
+        btn.onclick = () => selectGrade(grade);
+        btn.className = `flex flex-col items-center justify-center p-2.5 rounded-lg border transition duration-150 ${
+          isActive 
+            ? 'bg-blue-50 border-blue-500 text-blue-700 ring-2 ring-blue-100 font-bold' 
+            : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100 hover:border-slate-300'
+        }`;
+        
+        btn.innerHTML = `
+          <span class="text-xs font-semibold text-slate-500">ระดับชั้น</span>
+          <span class="text-base">${grade}</span>
+          <span class="text-[10px] opacity-75 font-normal">(${count} คน)</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function renderSubjectsList() {
+      const container = document.getElementById('subjects-container');
+      container.innerHTML = '';
+      
+      state.subjects.forEach(sub => {
+        const isActive = state.selectedSubject === sub.name;
+        
+        const btn = document.createElement('button');
+        btn.onclick = () => selectSubject(sub.name);
+        btn.className = `w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-left text-sm font-medium transition ${
+          isActive 
+            ? 'bg-indigo-600 text-white shadow shadow-indigo-100' 
+            : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'
+        }`;
+        
+        btn.innerHTML = `
+          <span class="flex items-center gap-2">
+            <i data-lucide="book-open" class="w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400'}"></i>
+            <span>${sub.name}</span>
+          </span>
+          <span class="text-xs ${isActive ? 'bg-indigo-700/60 text-indigo-100' : 'bg-slate-200 text-slate-600'} px-2 py-0.5 rounded-md font-mono">${sub.code}</span>
+        `;
+        container.appendChild(btn);
+      });
+      lucide.createIcons();
+    }
+
+    function selectGrade(grade) {
+      state.selectedGrade = grade;
+      renderGradeSelectors();
+      updateLabels();
+      renderStudentsTable();
+      updateStatistics();
+    }
+
+    function selectSubject(subjectName) {
+      state.selectedSubject = subjectName;
+      renderSubjectsList();
+      updateLabels();
+      renderStudentsTable();
+      updateStatistics();
+    }
+
+    function updateLabels() {
+      document.getElementById('current-grade-badge').textContent = `ชั้น ${state.selectedGrade}`;
+      document.getElementById('current-subject-badge').textContent = state.selectedSubject;
+      
+      // Update max score labels based on proportions
+      document.querySelectorAll('.formative-max-lbl').forEach(lbl => lbl.textContent = state.proportion.formative);
+      document.querySelectorAll('.midterm-max-lbl').forEach(lbl => lbl.textContent = state.proportion.midterm);
+      document.querySelectorAll('.final-max-lbl').forEach(lbl => lbl.textContent = state.proportion.final);
+      document.getElementById('formative-weight-indicator').textContent = state.proportion.formative;
+      
+      // Set coloring theme of badges
+      const gradeBadge = document.getElementById('current-grade-badge');
+      const subjectBadge = document.getElementById('current-subject-badge');
+      
+      if (state.selectedSubject === 'วิทยาศาสตร์') {
+        subjectBadge.className = "bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-0.5 rounded-full";
+      } else if (state.selectedSubject === 'สุขศึกษาและพลศึกษา') {
+        subjectBadge.className = "bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full";
+      } else {
+        subjectBadge.className = "bg-purple-100 text-purple-800 text-xs font-bold px-2.5 py-0.5 rounded-full";
+      }
+    }
+
+    function updateProportion() {
+      const formative = parseInt(document.getElementById('input-weight-formative').value);
+      const midterm = parseInt(document.getElementById('input-weight-midterm').value);
+      const final = parseInt(document.getElementById('input-weight-final').value);
+      
+      const sum = formative + midterm + final;
+      
+      document.getElementById('label-weight-formative').textContent = `${formative}%`;
+      document.getElementById('label-weight-midterm').textContent = `${midterm}%`;
+      document.getElementById('label-weight-final').textContent = `${final}%`;
+      
+      const warningBox = document.getElementById('proportion-warning');
+      const sumSpan = document.getElementById('proportion-sum');
+      
+      if (sum !== 100) {
+        warningBox.classList.remove('hidden');
+        sumSpan.textContent = sum;
+      } else {
+        warningBox.classList.add('hidden');
+        state.proportion.formative = formative;
+        state.proportion.midterm = midterm;
+        state.proportion.final = final;
+        saveToLocalStorage();
+        updateLabels();
+        renderStudentsTable();
+        updateStatistics();
+      }
+    }
+
+    // Get formative columns for the current subject
+    function getCurrentFormativeColumns() {
+      if (!state.subjectColumns[state.selectedSubject]) {
+        state.subjectColumns[state.selectedSubject] = [
+          { id: 'col_1', name: 'งานชิ้นที่ 1', maxScore: 10 }
+        ];
+      }
+      return state.subjectColumns[state.selectedSubject];
+    }
+
+    // Render Student Score Table
+    function renderStudentsTable() {
+      const tbody = document.getElementById('gradebook-tbody');
+      const table = document.getElementById('students-grade-table');
+      const searchVal = document.getElementById('student-search').value.toLowerCase().trim();
+      
+      // Get current formative columns
+      const cols = getCurrentFormativeColumns();
+      
+      // Re-render Table Header dynamic columns
+      const existingHeaders = table.querySelectorAll('.dynamic-hdr');
+      existingHeaders.forEach(el => el.remove());
+      
+      // Select the header row and insert dynamic formative headers after 'ชื่อ-นามสกุล'
+      const headerRow = table.querySelector('thead tr');
+      const nameHeader = headerRow.children[2]; // 'ชื่อ - นามสกุล' is the 3rd child
+      
+      // Build dynamic columns headers
+      let lastHeaderInserted = nameHeader;
+      cols.forEach(col => {
+        const th = document.createElement('th');
+        th.className = "px-3 py-3 text-center bg-slate-100/50 border-r border-slate-200 text-xs font-bold dynamic-hdr min-w-[90px]";
+        th.innerHTML = `
+          <div class="flex flex-col items-center">
+            <span class="text-slate-700 truncate max-w-[100px]" title="${col.name}">${col.name}</span>
+            <span class="text-[10px] text-slate-500 font-normal">(เต็ม ${col.maxScore})</span>
+          </div>
+        `;
+        lastHeaderInserted.after(th);
+        lastHeaderInserted = th;
+      });
+      
+      // Clear body
+      tbody.innerHTML = '';
+      
+      const currentGradeStudents = state.students[state.selectedGrade] || [];
+      const filteredStudents = currentGradeStudents.filter(std => {
+        return std.name.toLowerCase().includes(searchVal) || std.student_id.includes(searchVal);
+      });
+      
+      document.getElementById('displayed-students-count').textContent = filteredStudents.length;
+      document.getElementById('total-students-count').textContent = currentGradeStudents.length;
+
+      if (filteredStudents.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="${7 + cols.length}" class="px-6 py-12 text-center text-slate-400">
+              <div class="flex flex-col items-center justify-center gap-2">
+                <i data-lucide="users-round" class="w-10 h-10 text-slate-300"></i>
+                <p class="font-bold text-slate-500 text-base">ไม่พบข้อมูลนักเรียน</p>
+                <p class="text-xs text-slate-400">คุณสามารถลองเพิ่มนักเรียนคนแรก หรือนำเข้ารายชื่อผ่านช่องทางด้านบน</p>
+              </div>
+            </td>
+          </tr>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      filteredStudents.forEach(student => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50/70 transition-colors";
+        
+        // Ensure student has a score object for current subject
+        if (!student.scores[state.selectedSubject]) {
+          student.scores[state.selectedSubject] = {
+            midterm: '',
+            final: ''
+          };
+        }
+        
+        const subjScores = student.scores[state.selectedSubject];
+        
+        // Static columns html
+        let html = `
+          <td class="px-4 py-2.5 text-center font-bold text-slate-500 bg-slate-50/30">${student.no}</td>
+          <td class="px-4 py-2.5 text-center font-mono text-xs text-slate-600">${student.student_id || '-'}</td>
+          <td class="px-4 py-2.5 font-medium text-slate-900 border-r border-slate-100">${student.name}</td>
+        `;
+        
+        // Dynamic formative columns input fields
+        cols.forEach(col => {
+          const scoreVal = subjScores[col.id] !== undefined ? subjScores[col.id] : '';
+          html += `
+            <td class="px-2 py-1.5 text-center border-r border-slate-100 bg-slate-50/10">
+              <input type="number" 
+                value="${scoreVal}" 
+                min="0" 
+                max="${col.maxScore}" 
+                step="any"
+                placeholder="-" 
+                onchange="updateStudentScore('${student.student_id}', '${col.id}', this.value, ${col.maxScore})" 
+                class="w-14 text-center border border-slate-200 rounded-md py-1 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500 hover:border-slate-300 transition"
+              >
+            </td>
+          `;
+        });
+        
+        // Compute Formative sum adjusted to 'state.proportion.formative' (usually 70)
+        let totalFormativeEarned = 0;
+        let totalFormativeMax = 0;
+        let hasAnyFormative = false;
+        
+        cols.forEach(col => {
+          const score = parseFloat(subjScores[col.id]);
+          if (!isNaN(score)) {
+            totalFormativeEarned += score;
+            totalFormativeMax += col.maxScore;
+            hasAnyFormative = true;
+          }
+        });
+        
+        // calculate scaled formative score out of 70
+        let formativeAdjusted = '';
+        if (hasAnyFormative && totalFormativeMax > 0) {
+          formativeAdjusted = (totalFormativeEarned / totalFormativeMax) * state.proportion.formative;
+          // Round to 2 decimal places
+          formativeAdjusted = Math.round(formativeAdjusted * 100) / 100;
+        }
+        
+        // Midterm Input
+        const midScoreVal = subjScores.midterm !== undefined ? subjScores.midterm : '';
+        // Final Input
+        const finScoreVal = subjScores.final !== undefined ? subjScores.final : '';
+        
+        // Compute Total Score Out of 100
+        const midScoreNum = parseFloat(midScoreVal);
+        const finScoreNum = parseFloat(finScoreVal);
+        const formScoreNum = parseFloat(formativeAdjusted);
+        
+        let totalScore = '';
+        let hasTotal = false;
+        
+        if (!isNaN(formScoreNum) || !isNaN(midScoreNum) || !isNaN(finScoreNum)) {
+          totalScore = (isNaN(formScoreNum) ? 0 : formScoreNum) + 
+                       (isNaN(midScoreNum) ? 0 : midScoreNum) + 
+                       (isNaN(finScoreNum) ? 0 : finScoreNum);
+          totalScore = Math.round(totalScore * 100) / 100; // round to 2 decimals
+          hasTotal = true;
+        }
+        
+        // Calculate Grade
+        let grade = '';
+        let gradeClass = 'bg-slate-100 text-slate-800';
+        
+        if (hasTotal) {
+          grade = calculateGrade(totalScore);
+          
+          if (grade === '4' || grade === '3.5') {
+            gradeClass = 'bg-emerald-500 text-white font-bold';
+          } else if (grade === '3' || grade === '2.5') {
+            gradeClass = 'bg-blue-500 text-white font-bold';
+          } else if (grade === '2' || grade === '1.5') {
+            gradeClass = 'bg-yellow-500 text-slate-900 font-bold';
+          } else if (grade === '1') {
+            gradeClass = 'bg-orange-500 text-white font-bold';
+          } else if (grade === '0') {
+            gradeClass = 'bg-red-500 text-white font-bold';
+          }
+        }
+        
+        html += `
+          <!-- Calculated Formative Adjusted total (max 70) -->
+          <td class="px-4 py-2.5 text-center font-bold bg-emerald-50/50 border-l border-r border-emerald-100 text-emerald-800">
+            ${formativeAdjusted !== '' ? formativeAdjusted : '-'}
+          </td>
+          
+          <!-- Midterm -->
+          <td class="px-2 py-1.5 text-center border-r border-blue-100 bg-blue-50/30">
+            <input type="number" 
+              value="${midScoreVal}" 
+              min="0" 
+              max="${state.proportion.midterm}" 
+              step="any"
+              placeholder="-" 
+              onchange="updateStudentExamScore('${student.student_id}', 'midterm', this.value, ${state.proportion.midterm})" 
+              class="w-14 text-center border border-blue-200 rounded-md py-1 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 hover:border-blue-300 transition"
+            >
+          </td>
+          
+          <!-- Final -->
+          <td class="px-2 py-1.5 text-center border-r border-indigo-100 bg-indigo-50/30">
+            <input type="number" 
+              value="${finScoreVal}" 
+              min="0" 
+              max="${state.proportion.final}" 
+              step="any"
+              placeholder="-" 
+              onchange="updateStudentExamScore('${student.student_id}', 'final', this.value, ${state.proportion.final})" 
+              class="w-14 text-center border border-indigo-200 rounded-md py-1 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500 hover:border-indigo-300 transition"
+            >
+          </td>
+          
+          <!-- Total score out of 100 -->
+          <td class="px-4 py-2.5 text-center font-bold bg-violet-50 text-violet-900 border-r border-violet-100">
+            ${totalScore !== '' ? totalScore : '-'}
+          </td>
+          
+          <!-- Grade badge column -->
+          <td class="px-4 py-2.5 text-center border-r border-slate-100">
+            <span class="inline-block px-2.5 py-1 rounded-md text-xs tracking-wider uppercase ${gradeClass} min-w-[36px]">
+              ${grade !== '' ? grade : '-'}
+            </span>
+          </td>
+          
+          <!-- Actions column -->
+          <td class="px-4 py-2.5 text-center">
+            <button onclick="deleteStudent('${student.student_id}')" class="text-slate-400 hover:text-red-600 p-1 transition" title="ลบข้อมูลนักเรียน">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        `;
+        
+        tr.innerHTML = html;
+        tbody.appendChild(tr);
+      });
+      
+      lucide.createIcons();
+    }
+
+    // Live-save scored values on change
+    function updateStudentScore(studentId, colId, value, maxVal) {
+      const student = (state.students[state.selectedGrade] || []).find(s => s.student_id === studentId);
+      if (!student) return;
+      
+      if (!student.scores[state.selectedSubject]) {
+        student.scores[state.selectedSubject] = {};
+      }
+      
+      if (value === '') {
+        delete student.scores[state.selectedSubject][colId];
+      } else {
+        let valFloat = parseFloat(value);
+        if (isNaN(valFloat)) return;
+        // Validate / clamp value
+        if (valFloat < 0) valFloat = 0;
+        if (valFloat > maxVal) valFloat = maxVal;
+        
+        student.scores[state.selectedSubject][colId] = valFloat;
+      }
+      
+      saveToLocalStorage();
+      renderStudentsTable();
+      updateStatistics();
+    }
+
+    function updateStudentExamScore(studentId, examType, value, maxVal) {
+      const student = (state.students[state.selectedGrade] || []).find(s => s.student_id === studentId);
+      if (!student) return;
+      
+      if (!student.scores[state.selectedSubject]) {
+        student.scores[state.selectedSubject] = {};
+      }
+      
+      if (value === '') {
+        delete student.scores[state.selectedSubject][examType];
+      } else {
+        let valFloat = parseFloat(value);
+        if (isNaN(valFloat)) return;
+        // Clamp
+        if (valFloat < 0) valFloat = 0;
+        if (valFloat > maxVal) valFloat = maxVal;
+        
+        student.scores[state.selectedSubject][examType] = valFloat;
+      }
+      
+      saveToLocalStorage();
+      renderStudentsTable();
+      updateStatistics();
+    }
+
+    // Thai grading rules
+    function calculateGrade(score) {
+      if (score === undefined || score === '' || isNaN(score)) return '';
+      if (score >= 80) return '4';
+      if (score >= 75) return '3.5';
+      if (score >= 70) return '3';
+      if (score >= 65) return '2.5';
+      if (score >= 60) return '2';
+      if (score >= 55) return '1.5';
+      if (score >= 50) return '1';
+      return '0';
+    }
+
+    // Update Top stats & Chart analysis live
+    function updateStatistics() {
+      const currentGradeStudents = state.students[state.selectedGrade] || [];
+      const cols = getCurrentFormativeColumns();
+      
+      let sumScores = 0;
+      let studentsWithScoresCount = 0;
+      let passCount = 0;
+      let grade4Count = 0;
+      
+      const gradeCounts = { '4': 0, '3.5': 0, '3': 0, '2.5': 0, '2': 0, '1.5': 0, '1': 0, '0': 0 };
+
+      currentGradeStudents.forEach(student => {
+        const scoresObj = student.scores[state.selectedSubject] || {};
+        
+        // calc formative
+        let formEarned = 0;
+        let formMax = 0;
+        let hasForm = false;
+        cols.forEach(col => {
+          const s = parseFloat(scoresObj[col.id]);
+          if (!isNaN(s)) {
+            formEarned += s;
+            formMax += col.maxScore;
+            hasForm = true;
+          }
+        });
+        
+        let formativeAdjusted = 0;
+        if (hasForm && formMax > 0) {
+          formativeAdjusted = (formEarned / formMax) * state.proportion.formative;
+        }
+        
+        const midterm = parseFloat(scoresObj.midterm);
+        const final = parseFloat(scoresObj.final);
+        
+        // We consider scored if they have at least one score piece
+        if (hasForm || !isNaN(midterm) || !isNaN(final)) {
+          const totalScore = (hasForm ? formativeAdjusted : 0) + 
+                             (isNaN(midterm) ? 0 : midterm) + 
+                             (isNaN(final) ? 0 : final);
+                             
+          sumScores += totalScore;
+          studentsWithScoresCount++;
+          
+          if (totalScore >= 50) passCount++;
+          
+          const grade = calculateGrade(totalScore);
+          if (grade !== '') {
+            gradeCounts[grade]++;
+            if (grade === '4') grade4Count++;
+          }
+        }
+      });
+      
+      // Update Stat UI cards
+      document.getElementById('stat-student-count').textContent = `${currentGradeStudents.length} คน`;
+      
+      if (studentsWithScoresCount > 0) {
+        const avg = Math.round((sumScores / studentsWithScoresCount) * 10) / 10;
+        document.getElementById('stat-avg-score').textContent = `${avg} / 100`;
+        
+        const passRate = Math.round((passCount / studentsWithScoresCount) * 100);
+        document.getElementById('stat-pass-rate').textContent = `${passRate}%`;
+        
+        document.getElementById('stat-grade-4-count').textContent = `${grade4Count} คน`;
+      } else {
+        document.getElementById('stat-avg-score').textContent = '-';
+        document.getElementById('stat-pass-rate').textContent = '-';
+        document.getElementById('stat-grade-4-count').textContent = '-';
+      }
+      
+      // Update Chart
+      renderGradeChart(gradeCounts);
+    }
+
+    function renderGradeChart(gradeCounts) {
+      const ctx = document.getElementById('gradeChart').getContext('2d');
+      
+      if (gradeChartInstance) {
+        gradeChartInstance.destroy();
+      }
+      
+      const labels = ['เกรด 4.0', 'เกรด 3.5', 'เกรด 3.0', 'เกรด 2.5', 'เกรด 2.0', 'เกรด 1.5', 'เกรด 1.0', 'เกรด 0'];
+      const data = [
+        gradeCounts['4'],
+        gradeCounts['3.5'],
+        gradeCounts['3'],
+        gradeCounts['2.5'],
+        gradeCounts['2'],
+        gradeCounts['1.5'],
+        gradeCounts['1'],
+        gradeCounts['0']
+      ];
+      
+      const backgroundColors = [
+        '#10b981', // 4
+        '#34d399', // 3.5
+        '#3b82f6', // 3
+        '#60a5fa', // 2.5
+        '#f59e0b', // 2
+        '#fbbf24', // 1.5
+        '#f97316', // 1
+        '#ef4444'  // 0
+      ];
+      
+      gradeChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'จำนวนนักเรียน (คน)',
+            data: data,
+            backgroundColor: backgroundColors,
+            borderRadius: 6,
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1,
+                font: {
+                  family: 'Sarabun'
+                }
+              },
+              grid: {
+                color: '#f1f5f9'
+              }
+            },
+            x: {
+              ticks: {
+                font: {
+                  family: 'Sarabun',
+                  weight: '600'
+                }
+              },
+              grid: {
+                display: false
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Subject Management Actions
+    function openAddSubjectModal() {
+      document.getElementById('modal-add-subject-name').value = '';
+      document.getElementById('modal-add-subject-code').value = '';
+      document.getElementById('modal-add-subject').classList.remove('hidden');
+    }
+
+    function closeAddSubjectModal() {
+      document.getElementById('modal-add-subject').classList.add('hidden');
+    }
+
+    function submitAddSubject() {
+      const name = document.getElementById('modal-add-subject-name').value.trim();
+      const code = document.getElementById('modal-add-subject-code').value.trim().toUpperCase() || "วXXXX";
+      
+      if (!name) {
+        showToast('กรุณาระบุชื่อวิชา', 'error');
+        return;
+      }
+      
+      if (state.subjects.some(s => s.name === name)) {
+        showToast('มีวิชานี้อยู่ในระบบแล้ว', 'error');
+        return;
+      }
+      
+      state.subjects.push({ code, name });
+      state.subjectColumns[name] = [
+        { id: 'col_1', name: 'งานที่ 1', maxScore: 10 }
+      ];
+      
+      saveToLocalStorage();
+      renderSubjectsList();
+      selectSubject(name);
+      closeAddSubjectModal();
+      showToast(`เพิ่มวิชา ${name} เรียบร้อยแล้ว`);
+    }
+
+    // Column Management Actions
+    function openAddColumnModal() {
+      document.getElementById('modal-add-col-subject').value = state.selectedSubject;
+      document.getElementById('modal-add-col-name').value = '';
+      document.getElementById('modal-add-col-max').value = '10';
+      document.getElementById('modal-add-column').classList.remove('hidden');
+    }
+
+    function closeAddColumnModal() {
+      document.getElementById('modal-add-column').classList.add('hidden');
+    }
+
+    function submitAddColumn() {
+      const name = document.getElementById('modal-add-col-name').value.trim();
+      const maxScore = parseInt(document.getElementById('modal-add-col-max').value);
+      
+      if (!name) {
+        showToast('กรุณากรอกชื่อช่องคะแนน', 'error');
+        return;
+      }
+      if (isNaN(maxScore) || maxScore <= 0) {
+        showToast('กรุณาระบุคะแนนเต็มที่มากกว่า 0', 'error');
+        return;
+      }
+      
+      const cols = getCurrentFormativeColumns();
+      const nextId = `col_${Date.now()}`;
+      
+      cols.push({
+        id: nextId,
+        name: name,
+        maxScore: maxScore
+      });
+      
+      saveToLocalStorage();
+      renderStudentsTable();
+      updateStatistics();
+      closeAddColumnModal();
+      showToast(`เพิ่มช่องคะแนน "${name}" แล้ว`);
+    }
+
+    function openManageColumnsModal() {
+      const listDiv = document.getElementById('manage-columns-list');
+      listDiv.innerHTML = '';
+      
+      const cols = getCurrentFormativeColumns();
+      
+      if (cols.length === 0) {
+        listDiv.innerHTML = '<p class="text-center text-slate-400 py-4 text-xs">ไม่มีช่องคะแนนสะสม</p>';
+      } else {
+        cols.forEach((col, idx) => {
+          const div = document.createElement('div');
+          div.className = "flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg gap-3";
+          div.innerHTML = `
+            <div class="flex-grow">
+              <input type="text" value="${col.name}" onchange="renameColumn('${col.id}', this.value)" class="font-bold text-xs text-slate-800 bg-white border border-slate-200 rounded px-2 py-1 focus:outline-none focus:border-indigo-500 w-full mb-1" title="แก้ไขชื่อช่องคะแนน">
+              <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <span>คะแนนเต็มดิบ:</span>
+                <input type="number" value="${col.maxScore}" min="1" onchange="updateColumnMax('${col.id}', this.value)" class="w-12 text-center border border-slate-200 rounded px-1 py-0.5 bg-white font-mono font-bold">
+              </div>
+            </div>
+            <button onclick="deleteColumn('${col.id}')" class="text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition" title="ลบช่องคะแนนนี้ (คะแนนสะสมของเด็กจะถูกลบ)">
+              <i data-lucide="trash-2" class="w-4.5 h-4.5"></i>
+            </button>
+          `;
+          listDiv.appendChild(div);
+        });
+      }
+      
+      lucide.createIcons();
+      document.getElementById('modal-manage-columns').classList.remove('hidden');
+    }
+
+    function closeManageColumnsModal() {
+      document.getElementById('modal-manage-columns').classList.add('hidden');
+    }
+
+    function renameColumn(colId, newName) {
+      if (!newName.trim()) return;
+      const cols = getCurrentFormativeColumns();
+      const col = cols.find(c => c.id === colId);
+      if (col) {
+        col.name = newName.trim();
+        saveToLocalStorage();
+        renderStudentsTable();
+      }
+    }
+
+    function updateColumnMax(colId, newMax) {
+      const maxVal = parseInt(newMax);
+      if (isNaN(maxVal) || maxVal <= 0) return;
+      
+      const cols = getCurrentFormativeColumns();
+      const col = cols.find(c => c.id === colId);
+      if (col) {
+        col.maxScore = maxVal;
+        saveToLocalStorage();
+        renderStudentsTable();
+        updateStatistics();
+      }
+    }
+
+    function deleteColumn(colId) {
+      const cols = getCurrentFormativeColumns();
+      const index = cols.findIndex(c => c.id === colId);
+      if (index > -1) {
+        const deletedCol = cols[index];
+        cols.splice(index, 1);
+        
+        // Clean student records
+        const studentsList = state.students[state.selectedGrade] || [];
+        studentsList.forEach(std => {
+          if (std.scores[state.selectedSubject]) {
+            delete std.scores[state.selectedSubject][colId];
+          }
+        });
+        
+        saveToLocalStorage();
+        renderStudentsTable();
+        updateStatistics();
+        openManageColumnsModal(); // refresh list
+        showToast(`ลบช่องคะแนน "${deletedCol.name}" แล้ว`);
+      }
+    }
+
+    // Student Management Actions
+    function openAddStudentModal() {
+      document.getElementById('add-student-grade-lbl').textContent = state.selectedGrade;
+      
+      // Auto increment Roll Number
+      const studentsList = state.students[state.selectedGrade] || [];
+      const nextNo = studentsList.length > 0 ? Math.max(...studentsList.map(s => s.no)) + 1 : 1;
+      
+      document.getElementById('modal-add-student-no').value = nextNo;
+      document.getElementById('modal-add-student-id').value = '';
+      document.getElementById('modal-add-student-citizen').value = '';
+      document.getElementById('modal-add-student-name').value = '';
+      document.getElementById('modal-add-student').classList.remove('hidden');
+    }
+
+    function closeAddStudentModal() {
+      document.getElementById('modal-add-student').classList.add('hidden');
+    }
+
+    function submitAddStudent() {
+      const no = parseInt(document.getElementById('modal-add-student-no').value);
+      const studentId = document.getElementById('modal-add-student-id').value.trim();
+      const citizenId = document.getElementById('modal-add-student-citizen').value.trim();
+      const name = document.getElementById('modal-add-student-name').value.trim();
+      
+      if (!name) {
+        showToast('กรุณากรอกชื่อนักเรียน', 'error');
+        return;
+      }
+      if (isNaN(no) || no <= 0) {
+        showToast('กรุณากรอกเลขที่ให้ถูกต้อง', 'error');
+        return;
+      }
+      
+      const currentList = state.students[state.selectedGrade] || [];
+      if (studentId && currentList.some(s => s.student_id === studentId)) {
+        showToast('เลขประจำตัวนักเรียนนี้มีอยู่ในระดับชั้นนี้แล้ว', 'error');
+        return;
+      }
+      
+      currentList.push({
+        no: no,
+        student_id: studentId || `STD${Date.now().toString().slice(-4)}`,
+        citizen_id: citizenId,
+        name: name,
+        scores: {}
+      });
+      
+      // sort by no
+      currentList.sort((a, b) => a.no - b.no);
+      
+      saveToLocalStorage();
+      renderGradeSelectors(); // update count badge
+      renderStudentsTable();
+      updateStatistics();
+      closeAddStudentModal();
+      showToast(`เพิ่ม ${name} เข้าระบบสำเร็จ`);
+    }
+
+    function deleteStudent(studentId) {
+      const currentList = state.students[state.selectedGrade] || [];
+      const index = currentList.findIndex(s => s.student_id === studentId);
+      if (index > -1) {
+        const deletedName = currentList[index].name;
+        currentList.splice(index, 1);
+        
+        // re-sort / re-index roll numbers optionally, or leave as is. We'll leave it as is to preserve teacher's preferred roll numbers.
+        
+        saveToLocalStorage();
+        renderGradeSelectors(); // update badge
+        renderStudentsTable();
+        updateStatistics();
+        showToast(`ลบข้อมูลของ ${deletedName} ออกเรียบร้อยแล้ว`, 'info');
+      }
+    }
+
+    // Bulk Import Modal
+    function openImportModal() {
+      document.getElementById('import-grade-lbl').textContent = state.selectedGrade;
+      document.getElementById('import-file-input').value = '';
+      document.getElementById('import-textarea').value = '';
+      document.getElementById('modal-import').classList.remove('hidden');
+    }
+
+    function closeImportModal() {
+      document.getElementById('modal-import').classList.add('hidden');
+    }
+
+    function submitImport() {
+      const currentList = state.students[state.selectedGrade] || [];
+      const fileInput = document.getElementById('import-file-input');
+      const textVal = document.getElementById('import-textarea').value.trim();
+      
+      if (fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          
+          // read first sheet
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+          
+          let countImported = 0;
+          let nextNo = currentList.length > 0 ? Math.max(...currentList.map(s => s.no)) + 1 : 1;
+          
+          jsonData.forEach((row) => {
+            if (!row || row.length === 0) return;
+            // search for names in columns
+            // typically name starts with 'เด็กชาย', 'เด็กหญิง', 'นาย', 'นางสาว' or is just a string
+            let rowText = row.map(cell => String(cell || '').trim());
+            let nameCand = '';
+            let idCand = '';
+            
+            // look for name
+            for (let cell of rowText) {
+              if (cell.startsWith('เด็ก') || cell.startsWith('นาย') || cell.startsWith('นาง')) {
+                nameCand = cell;
+                break;
+              }
+            }
+            // if no candidate, pick first non-empty alphabetic string if columns are short
+            if (!nameCand && rowText.length > 1) {
+              nameCand = rowText.find(c => c.length > 2 && isNaN(c));
+            }
+            
+            // look for number ID
+            idCand = rowText.find(c => c.length >= 4 && c.length <= 10 && !isNaN(c)) || '';
+            
+            if (nameCand) {
+              currentList.push({
+                no: nextNo++,
+                student_id: idCand || `32${Math.floor(100 + Math.random() * 900)}`,
+                citizen_id: '',
+                name: nameCand,
+                scores: {}
+              });
+              countImported++;
+            }
+          });
+          
+          if (countImported > 0) {
+            saveToLocalStorage();
+            renderGradeSelectors();
+            renderStudentsTable();
+            updateStatistics();
+            closeImportModal();
+            showToast(`นำเข้ารายชื่อสำเร็จ ${countImported} คน`);
+          } else {
+            showToast('ไม่พบข้อมูลชื่อที่จัดรูปแบบถูกต้องในไฟล์ Excel', 'error');
+          }
+        };
+        
+        reader.readAsArrayBuffer(file);
+      } 
+      else if (textVal) {
+        // Import from textarea line-by-line
+        const lines = textVal.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        let countImported = 0;
+        let nextNo = currentList.length > 0 ? Math.max(...currentList.map(s => s.no)) + 1 : 1;
+        
+        lines.forEach(line => {
+          // Check if line contains comma or tab separating details
+          let parts = line.split(/[\t,]+/);
+          let name = parts[0];
+          let id = parts[1] || `32${Math.floor(100 + Math.random() * 900)}`;
+          
+          if (name) {
+            currentList.push({
+              no: nextNo++,
+              student_id: id,
+              citizen_id: '',
+              name: name,
+              scores: {}
+            });
+            countImported++;
+          }
+        });
+        
+        if (countImported > 0) {
+          saveToLocalStorage();
+          renderGradeSelectors();
+          renderStudentsTable();
+          updateStatistics();
+          closeImportModal();
+          showToast(`นำเข้ารายชื่อสำเร็จ ${countImported} คน`);
+        }
+      } else {
+        showToast('กรุณาเลือกไฟล์หรือวางรายชื่อในช่องข้อความ', 'error');
+      }
+    }
+
+    function clearClassroomStudents() {
+      if (confirm(`คุณแน่ใจหรือไม่ที่จะล้างรายชื่อนักเรียนทั้งหมดในห้อง ${state.selectedGrade}? การกระทำนี้ไม่สามารถย้อนกลับได้!`)) {
+        state.students[state.selectedGrade] = [];
+        saveToLocalStorage();
+        renderGradeSelectors();
+        renderStudentsTable();
+        updateStatistics();
+        closeImportModal();
+        showToast(`ล้างข้อมูลชั้นเรียน ${state.selectedGrade} เรียบร้อยแล้ว`, 'info');
+      }
+    }
+
+    // Backup & DB Reset Actions
+    function openBackupModal() {
+      document.getElementById('modal-backup').classList.remove('hidden');
+    }
+
+    function closeBackupModal() {
+      document.getElementById('modal-backup').classList.add('hidden');
+    }
+
+    function downloadJSONBackup() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `gradebook_backup_school_วัดแหลมกลัด_${state.selectedGrade}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      showToast('ดาวน์โหลดไฟล์สำรองเรียบร้อยแล้ว');
+    }
+
+    function restoreJSONBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.students && parsed.proportion && parsed.subjects) {
+            state = parsed;
+            saveToLocalStorage();
+            
+            // Full re-render
+            renderGradeSelectors();
+            renderSubjectsList();
+            updateLabels();
+            renderStudentsTable();
+            updateStatistics();
+            
+            closeBackupModal();
+            showToast('กู้คืนข้อมูลสำรองจากไฟล์สำเร็จ!');
+          } else {
+            showToast('ไฟล์สำรองไม่ถูกต้องตามข้อกำหนด', 'error');
+          }
+        } catch (err) {
+          showToast('ไม่สามารถอ่านไฟล์ได้ รูปแบบไฟล์ JSON อาจไม่ถูกต้อง', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetSystemToDefault() {
+      if (confirm('คุณต้องการรีเซ็ตระบบกลับเป็นค่าเริ่มต้นหรือไม่? คะแนนปัจจุบันทั้งหมดของคุณจะถูกลบและแทนที่ด้วยรายชื่อจริงของโรงเรียนวัดแหลมกลัด')) {
+        localStorage.removeItem('gradebook_state_v2');
+        initSystemData();
+        renderGradeSelectors();
+        renderSubjectsList();
+        updateLabels();
+        renderStudentsTable();
+        updateStatistics();
+        closeBackupModal();
+        showToast('รีเซ็ตระบบเป็นค่าจากโรงงานสำเร็จ');
+      }
+    }
+
+    // Beautiful Excel Sheet Export utilizing SheetJS
+    function exportAllToExcel() {
+      const wb = XLSX.utils.book_new();
+      
+      const gradesList = ['ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'];
+      
+      gradesList.forEach(grade => {
+        const studentsList = state.students[grade] || [];
+        const cols = getCurrentFormativeColumns();
+        
+        // Header titles
+        const rows = [
+          [`แบบบันทึกคะแนนวิชาเรียน ชั้นประถมศึกษาปีที่ ${grade.slice(2)}`],
+          [`วิชาเรียนปัจจุบัน: ${state.selectedSubject}`],
+          [], // empty
+          // Column labels
+          [
+            "เลขที่", "เลขประจำตัว", "ชื่อ - นามสกุล"
+          ]
+        ];
+        
+        // Append dynamic formative column headers
+        cols.forEach(col => {
+          rows[3].push(`${col.name} (เต็ม ${col.maxScore})`);
+        });
+        
+        rows[3].push(`คะแนนเก็บรวม (${state.proportion.formative})`);
+        rows[3].push(`กลางภาค (${state.proportion.midterm})`);
+        rows[3].push(`ปลายภาค (${state.proportion.final})`);
+        rows[3].push("คะแนนรวม (100)");
+        rows[3].push("เกรด");
+        
+        // Append student rows
+        studentsList.forEach(student => {
+          const stdScores = student.scores[state.selectedSubject] || {};
+          const rowData = [
+            student.no,
+            student.student_id,
+            student.name
+          ];
+          
+          // dynamic scores
+          cols.forEach(col => {
+            const sc = stdScores[col.id];
+            rowData.push(sc !== undefined ? sc : '');
+          });
+          
+          // Formative total out of 70
+          let totalFormativeEarned = 0;
+          let totalFormativeMax = 0;
+          let hasAnyFormative = false;
+          cols.forEach(col => {
+            const score = parseFloat(stdScores[col.id]);
+            if (!isNaN(score)) {
+              totalFormativeEarned += score;
+              totalFormativeMax += col.maxScore;
+              hasAnyFormative = true;
+            }
+          });
+          
+          let formScore = '';
+          if (hasAnyFormative && totalFormativeMax > 0) {
+            formScore = Math.round(((totalFormativeEarned / totalFormativeMax) * state.proportion.formative) * 100) / 100;
+          }
+          rowData.push(formScore);
+          
+          // Midterm
+          const mid = stdScores.midterm !== undefined ? stdScores.midterm : '';
+          rowData.push(mid);
+          
+          // Final
+          const fin = stdScores.final !== undefined ? stdScores.final : '';
+          rowData.push(fin);
+          
+          // Total Score
+          let tot = '';
+          if (formScore !== '' || mid !== '' || fin !== '') {
+            tot = (formScore || 0) + (mid || 0) + (fin || 0);
+            tot = Math.round(tot * 100) / 100;
+          }
+          rowData.push(tot);
+          
+          // Grade
+          const gr = tot !== '' ? calculateGrade(tot) : '';
+          rowData.push(gr);
+          
+          rows.push(rowData);
+        });
+        
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        
+        // Apply column widths roughly
+        ws['!cols'] = [
+          { wch: 6 },  // A: No
+          { wch: 12 }, // B: ID
+          { wch: 28 }, // C: Name
+        ];
+        cols.forEach(() => ws['!cols'].push({ wch: 14 }));
+        ws['!cols'].push({ wch: 16 }); // Formative adjusted
+        ws['!cols'].push({ wch: 12 }); // Midterm
+        ws['!cols'].push({ wch: 12 }); // Final
+        ws['!cols'].push({ wch: 12 }); // Total
+        ws['!cols'].push({ wch: 8 });  // Grade
+        
+        XLSX.utils.book_append_sheet(wb, ws, grade);
+      });
+      
+      try {
+        const fn = `บันทึกคะแนน_${state.selectedSubject}_สัดส่วน_70_15_15.xlsx`;
+        XLSX.writeFile(wb, fn);
+        showToast('ดาวน์โหลดสมุดเกรด Excel เรียบร้อยแล้ว!');
+      } catch (err) {
+        showToast('ไม่สามารถดาวน์โหลดได้ในระบบ Sandboxed preview กรุณาใช้ปุ่ม Copy หรือสำรองข้อมูลทางไฟล์แทน', 'error');
+      }
+    }
+
+    // Page Load Setup
+    window.addEventListener('DOMContentLoaded', () => {
+      initSystemData();
+      renderGradeSelectors();
+      renderSubjectsList();
+      updateLabels();
+      renderStudentsTable();
+      updateStatistics();
+    });
+  </script>
+</body>
+</html>
